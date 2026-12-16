@@ -1,0 +1,46 @@
+name: Dune 3 IMAX 70mm watch
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub runs this every 5 min at best, often later
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test Telegram message"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dune-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test message
+        if: ${{ inputs.test }}
+        run: python3 dune_watch.py --test-notify
+
+      - name: Check schedule
+        run: python3 dune_watch.py --once --tenant 10101
+
+      - name: Remember what was already sent
+        run: |
+          if [ -f seen.json ] && [ -n "$(git status --porcelain seen.json)" ]; then
+            git config user.name "dune-bot"
+            git config user.email "dune-bot@users.noreply.github.com"
+            git add seen.json
+            git commit -m "Remember sent notifications"
+            git push
+          fi
