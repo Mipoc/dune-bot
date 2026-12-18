@@ -1,0 +1,52 @@
+name: Build DuneBot.exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - dune_watch.py
+      - .github/workflows/build-exe.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-exe
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build exe
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pyinstaller --onefile --console --name DuneBot dune_watch.py
+
+      - name: Smoke test
+        shell: bash
+        run: ./dist/DuneBot.exe --help
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuneBot
+          path: dist/DuneBot.exe
+
+      - name: Publish to the "exe" release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view exe >/dev/null 2>&1; then
+            gh release create exe --latest --title "DuneBot.exe для Windows" \
+              --notes "Завантажте DuneBot.exe, покладіть у папку з ботом і запускайте подвійним кліком. Python не потрібен."
+          fi
+          gh release upload exe dist/DuneBot.exe --clobber

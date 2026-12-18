@@ -34,7 +34,12 @@ TIME = os.getenv("CC_TIME", "15:40")         # час сеансу; порожн
 FILM_WORDS = ["dune", "duna", "diuna", "дюна"]  # як фільм може називатися
 TG_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
 TG_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
-STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seen.json")
+# Папка бота: поруч із .exe (якщо зібрано в exe) або поруч із .py
+if getattr(sys, "frozen", False):
+    APP_DIR = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    APP_DIR = os.path.dirname(os.path.abspath(__file__))
+STATE_FILE = os.path.join(APP_DIR, "seen.json")
 
 TENANT_CANDIDATES = ["10101", "10103", "10102"] + [str(n) for n in range(10100, 10112)]
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
@@ -181,7 +186,7 @@ def now():
     return datetime.now().strftime("%H:%M:%S")
 
 
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+CONFIG_FILE = os.path.join(APP_DIR, "settings.json")
 
 
 def load_config():
@@ -216,7 +221,7 @@ def wizard():
         TG_TOKEN, TG_CHAT = cfg["tg_token"], cfg["tg_chat"]
         return
     print("=== Налаштування Telegram (лише перший раз) ===\n")
-    token_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "token.txt")
+    token_file = os.path.join(APP_DIR, "token.txt")
     file_token = ""
     try:  # запасний варіант: токен у файлі token.txt поруч із ботом
         with open(token_file, encoding="utf-8-sig") as f:
